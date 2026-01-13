@@ -7,6 +7,9 @@ app.use(require("cors")());
 
 const DATA_FILE = "pressure_data.json";
 
+app.use(cors());
+app.use(express.static("public")); // 👈 SERVES HTML
+
 /* Create file if missing */
 if (!fs.existsSync(DATA_FILE)) {
   fs.writeFileSync(DATA_FILE, JSON.stringify([]));
