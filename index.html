@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pressure Monitor</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f4f4f4;
+    }
+    canvas {
+      background: #fff;
+      padding: 10px;
+      margin-bottom: 20px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      margin-right: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Average Pressure (1s Interval)</h2>
+
+<button onclick="startCycle(1)">Start Cycle 1</button>
+<button onclick="startCycle(2)">Start Cycle 2</button>
+
+<h3>Cycle 1</h3>
+<canvas id="chart1" width="600" height="300"></canvas>
+
+<h3>Cycle 2</h3>
+<canvas id="chart2" width="600" height="300"></canvas>
+
+<script>
+  const API_URL = "https://c7f2d932e5b482.lhr.life/pressure/latest"; // CHANGE IP
+  const labels = [1,2,3,4,5,6,7,8,9];
+
+  let timers = {};
+  let charts = {};
+
+  function createChart(canvasId) {
+    return new Chart(document.getElementById(canvasId), {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [{
+          label: "Average Pressure",
+          data: [],
+          borderWidth: 2,
+          fill: false
+        }]
+      },
+      options: {
+        responsive: false,
+        animation: false,
+        scales: {
+          y: {
+            title: { display: true, text: "Pressure" }
+          },
+          x: {
+            title: { display: true, text: "Time (seconds)" }
+          }
+        }
+      }
+    });
+  }
+
+  charts[1] = createChart("chart1");
+  charts[2] = createChart("chart2");
+
+  async function fetchAveragePressure() {
+    const response = await fetch(API_URL);
+    const data = await response.json();
+
+    return (
+      (Number(data.pressure1) +
+       Number(data.pressure2) +
+       Number(data.pressure3)) / 3
+    );
+  }
+
+  function startCycle(cycle) {
+    const chart = charts[cycle];
+    chart.data.datasets[0].data = [];
+    chart.update();
+
+    let count = 0;
+
+    // Prevent multiple starts
+    if (timers[cycle]) return;
+
+    timers[cycle] = setInterval(async () => {
+      const avg = await fetchAveragePressure();
+      chart.data.datasets[0].data.push(avg.toFixed(2));
+      chart.update();
+
+      count++;
+
+      if (count >= 9) {
+        clearInterval(timers[cycle]);
+        timers[cycle] = null;
+      }
+    }, 1000);
+  }
+</script>
+
+</body>
+</html>
