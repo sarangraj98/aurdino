@@ -7,13 +7,17 @@ app.use(require("cors")());
 
 const DATA_FILE = "pressure_data.json";
 
-app.use(cors());
+app.use(require("cors")());
 app.use(express.static("public")); // 👈 SERVES HTML
 
 /* Create file if missing */
 if (!fs.existsSync(DATA_FILE)) {
   fs.writeFileSync(DATA_FILE, JSON.stringify([]));
 }
+
+app.get("/", (req, res) => {
+  res.sendFile(__dirname + "/index.html");
+});
 
 /* GET endpoint (matches Arduino style) */
 app.get("/pressure", (req, res) => {
